@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bestiegram</title>
+    <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#6366f1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Bestiegram" />
+  <style>
+    * { box-sizing: border-box; font-family: sans-serif; }
+    body { margin: 0; background: #f0f2f5; color: #1c1e21; }
+    .container { max-width: 520px; margin: 0 auto; background: #fff; min-height: 100vh; display: flex; flex-direction: column; position: relative; }
+    header { background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+    header h2 { margin: 0; font-size: 20px; }
+    .nav { display: flex; border-bottom: 1px solid #ddd; background: #fafafa; overflow-x: auto; }
+    .nav button { flex: 1; min-width: 68px; padding: 11px 6px; border: none; background: none; font-weight: 600; color: #555; cursor: pointer; border-bottom: 3px solid transparent; font-size: 13px; }
+    .nav button.active { color: #6366f1; border-bottom-color: #6366f1; background: #fff; }
+    .section { padding: 14px; display: none; flex: 1; }
+    .section.active { display: block; }
+    #chats-tab.section.active { display: flex; flex-direction: column; padding: 0; flex: 1; min-height: 0; }
+    input, textarea { width: 100%; padding: 10px; margin: 6px 0; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; }
+    button.btn { background: #6366f1; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    button.btn-sec { background: #e4e6eb; color: #1c1e21; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    button.btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fff; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+    .online { background: #22c55e; }
+    .offline { background: #9ca3af; }
+    .story-bar { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; border-bottom: 1px solid #eee; margin-bottom: 12px; }
+    .story-pill { min-width: 74px; text-align: center; }
+    .story-ring { width: 58px; height: 58px; border-radius: 50%; margin: 0 auto 4px; background: linear-gradient(45deg, #f59e0b, #ec4899, #6366f1); padding: 3px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .story-inner { width: 100%; height: 100%; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #6366f1; font-size: 18px; overflow: hidden; }
+    .story-inner img { width: 100%; height: 100%; object-fit: cover; }
+    .story-card { background: #fdf2f8; border: 1px solid #e0e7ff; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .post-card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 12px; background: #fff; }
+    .post-img, .story-img { width: 100%; max-height: 270px; object-fit: cover; border-radius: 10px; margin: 8px 0; display: block; }
+    .story-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+    @keyframes ttPop { 0% { transform: scale(1); } 45% { transform: scale(1.36); } 100% { transform: scale(1); } }
+    .tt-heart-btn { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; transition: background 0.15s ease, color 0.15s ease; }
+    .tt-heart-btn.liked { background: #ffe4e6; color: #e11d48; border: 1px solid #fda4af; }
+    .tt-heart-btn.pop { animation: ttPop 0.28s ease; }
+    .tt-heart-icon { font-size: 15px; line-height: 1; }
+    .more-dots-btn { background: none; border: none; font-size: 18px; font-weight: 700; color: #555; cursor: pointer; padding: 4px 8px; border-radius: 8px; line-height: 1; }
+    .more-dots-btn:hover { background: #f3f4f6; }
+    .comment-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee; display: none; }
+    .comment-box.open { display: block; }
+    .comment-item { background: #f9fafb; border-radius: 8px; padding: 7px 10px; margin-bottom: 6px; font-size: 13px; }
+    .ig-sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.48); display: none; align-items: flex-end; justify-content: center; z-index: 999; }
+    .ig-sheet-backdrop.open { display: flex; }
+    .ig-sheet { width: 100%; max-width: 520px; background: #fff; border-radius: 18px 18px 0 0; padding: 14px 16px 22px; box-shadow: 0 -6px 24px rgba(0,0,0,0.18); }
+    .ig-sheet-handle { width: 40px; height: 4px; background: #d1d5db; border-radius: 999px; margin: 0 auto 10px; }
+    .ig-sheet-title { text-align: center; font-weight: 700; font-size: 15px; padding-bottom: 10px; border-bottom: 1px solid #eee; margin-bottom: 6px; }
+    .ig-sheet-sub { text-align: center; font-size: 12px; color: #666; margin-bottom: 10px; }
+    .ig-reason-btn { width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid #f3f4f6; padding: 13px 6px; font-size: 14px; color: #1c1e21; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .ig-reason-btn:hover { background: #fef2f2; color: #dc2626; }
+    .chat-list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; cursor: pointer; gap: 8px; }
+    .chat-preview { font-size: 12px; color: #666; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+    .group-pf { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: #eef2ff; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #4f46e5; overflow: hidden; flex-shrink: 0; }
+    .group-pf img { width: 100%; height: 100%; object-fit: cover; }
+    #chat-room-view { display: none; flex-direction: column; flex: 1; min-height: calc(100vh - 105px); }
+    .chat-room-header { padding: 10px 12px; border-bottom: 1px solid #e5e7eb; background: #fff; flex-shrink: 0; }
+    #msg-list { flex: 1; min-height: 220px; overflow-y: auto; padding: 10px 12px; background: #f9fafb; display: flex; flex-direction: column; gap: 8px; }
+    .chat-bottom-bar { padding: 10px 12px 14px; border-top: 1px solid #e5e7eb; background: #fff; position: sticky; bottom: 0; z-index: 20; flex-shrink: 0; }
+    .plus-btn { width: 40px; height: 40px; border-radius: 50%; background: #eef2ff; color: #4f46e5; border: none; font-size: 22px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; font-weight: 600; }
+    .pick-tag { font-size: 12px; color: #4f46e5; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .send-arrow-btn { width: 40px; height: 40px; border-radius: 50%; background: #6366f1; color: #fff; border: none; font-size: 17px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .msg-group { max-width: 82%; display: flex; flex-direction: column; gap: 3px; }
+    .msg-group.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-group.theirs { align-self: flex-start; align-items: flex-start; }
+    .msg-bubble { padding: 8px 12px; border-radius: 12px; font-size: 14px; }
+    .msg-group.mine .msg-bubble { background: #6366f1; color: #fff; }
+    .msg-group.theirs .msg-bubble { background: #e5e7eb; color: #111; }
+    .msg-img { max-width: 100%; max-height: 200px; border-radius: 8px; display: block; margin-bottom: 5px; }
+    .msg-meta { font-size: 10.5px; opacity: 0.78; margin-top: 2px; }
+    .del-link { background: none; border: none; color: inherit; opacity: 0.75; cursor: pointer; font-size: 11px; padding: 0 2px; text-decoration: underline; }
+    .row { display: flex; gap: 8px; align-items: center; width: 100%; }
+    .badge { font-size: 11px; background: #eef2ff; color: #4f46e5; padding: 2px 7px; border-radius: 10px; }
+    .avatar-wrap { position: relative; width: 68px; height: 68px; flex-shrink: 0; }
+    .avatar-img { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; border: 2px solid #6366f1; display: none; }
+    .avatar-fallback { width: 68px; height: 68px; border-radius: 50%; background: #eef2ff; color: #4f46e5; font-size: 24px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #6366f1; }
+    .tg-story-plus { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; background: #6366f1; color: #fff; border: 2px solid #fff; font-size: 16px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h2>✨ Bestiegram</h2>
+      <button id="logout-btn" class="btn-sec btn-sm" style="display:none;">Logout</button>
+    </header>
+
+    <div id="auth-section" class="section active">
+      <h3>Login or Register</h3>
+      <input type="text" id="auth-name" placeholder="Your name (for Register)" />
+      <input type="email" id="auth-email" placeholder="Email" />
+      <input type="password" id="auth-pass" placeholder="Password (min 6 chars)" />
+      <div class="row">
+        <button id="login-btn" class="btn" style="flex:1;">Login</button>
+        <button id="register-btn" class="btn-sec" style="flex:1;">Register</button>
+      </div>
+      <p id="auth-err" style="color:#dc2626; font-size:13px;"></p>
+    </div>
+
+    <div id="app-wrapper" style="display:none; flex-direction:column; flex:1;">
+      <div class="nav">
+        <button class="tab-btn active" data-tab="fyp-tab">FYP</button>
+        <button class="tab-btn" data-tab="stories-tab">Stories</button>
+        <button class="tab-btn" data-tab="chats-tab">Chats</button>
+        <button class="tab-btn" data-tab="friends-tab">Friends</button>
+        <button  class="tab-btn" data-tab="profile-tab">Profile</button>
+      </div>
+
+      <div id="fyp-tab" class="section active">
+        <div class="card">
+          <strong>Create FYP Post</strong>
+          <textarea id="fyp-text" rows="2" placeholder="Share something with friends..."></textarea>
+          <div class="row" style="margin:6px 0;">
+            <button type="button" id="pick-fyp-photo-btn" class="plus-btn" title="Add photo">+</button>
+            <input type="file" id="fyp-photo" accept="image/*" style="display:none;" />
+            <span id="fyp-photo-label" class="pick-tag"></span>
+          </div>
+          <button id="post-fyp-btn" class="btn btn-sm">Post</button>
+        </div>
+        <div id="fyp-feed"></div>
+      </div>
+
+      <div id="stories-tab" class="section">
+        <div id="story-avatars" class="story-bar"></div>
+        <div id="stories-feed"></div>
+      </div>
+
+      <div id="chats-tab" class="section">
+        <div id="chat-list-view" style="padding:14px;">
+          <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+            <strong>Messages</strong>
+            <button id="toggle-group-btn" class="btn btn-sm">+ Group</button>
+          </div>
+          <div id="create-group-box" class="card" style="display:none;">
+            <input type="text" id="group-name" placeholder="Group name..." />
+            <div class="row" style="margin:6px 0;">
+              <button type="button" id="pick-group-photo-btn" class="plus-btn" title="Group photo">+</button>
+              <input type="file" id="group-photo" accept="image/*" style="display:none;" />
+              <span id="group-photo-label" class="pick-tag">Group photo (optional)</span>
+            </div>
+            <div id="group-friends-checklist" style="max-height:120px; overflow-y:auto; margin:6px 0;"></div>
+            <button id="create-group-btn" class="btn btn-sm">Create Group</button>
+          </div>
+          <div id="chats-list"></div>
+        </div>
+
+        <div id="chat-room-view">
+          <div class="chat-room-header row" style="justify-content:space-between;">
+            <button id="back-chats-btn" class="btn-sec btn-sm">← Back</button>
+            <strong id="room-title">Chat</strong>
+            <span id="room-status" style="font-size:11px; text-align:right;"></span>
+          </div>
+          <div id="msg-list"></div>
+          <div class="chat-bottom-bar">
+            <div id="chat-photo-preview-row" style="display:none; font-size:12px; color:#4f46e5; margin-bottom:6px;">
+              <span id="chat-photo-name"></span>
+              <button type="button" id="clear-chat-photo-btn" class="del-link" style="margin-left:6px;">Remove</button>
+            </div>
+            <form id="send-msg-form" class="row">
+              <button type="button" id="pick-chat-photo-btn" class="plus-btn" title="Send photo">+</button>
+              <input type="file" id="chat-photo-input" accept="image/*" style="display:none;" />
+              <input type="text" id="msg-input" placeholder="Message..." style="margin:0; border-radius:20px; padding:9px 14px; flex:1; min-width:0;" />
+              <button type="submit" class="send-arrow-btn" title="Send">➤</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div id="friends-tab" class="section">
+        <strong>Find & Add Friends</strong>
+        <input type="text" id="friend-search" placeholder="Search by name or email..." />
+        <div id="users-list"></div>
+      </div>
+
+      <div id="profile-tab" class="section">
+        <div class="card">
+          <div class="row" style="align-items:flex-start; gap:12px;">
+            <div class="avatar-wrap">
+              <img id="prof-avatar" class="avatar-img" src="" alt="" />
+              <div id="prof-avatar-fallback" class="avatar-fallback">U</div>
+              <button type="button" id="tg-add-story-btn" class="tg-story-plus" title="Add Story">+</button>
+            </div>
+            <div style="flex:1; min-width:0;">
+              <h3 id="prof-display-name" style="margin:0 0 3px;"></h3>
+              <p id="prof-email" style="margin:0 0 4px; color:#666; font-size:13px;"></p>
+              <p id="prof-bio" style="margin:0 0 8px; font-size:14px;"></p>
+              <div class="row" style="width:auto; gap:8px;">
+                <span class="badge">● Online</span>
+                <button type="button" id="toggle-story-composer-btn" class="btn-sec btn-sm">+ Add Story</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="profile-story-composer" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid #eee;">
+            <strong>New 24h Story</strong>
+            <textarea id="story-text" rows="2" placeholder="What's on your mind today?"></textarea>
+            <div class="row" style="margin:6px 0;">
+              <button type="button" id="pick-story-photo-btn" class="plus-btn" title="Add story photo">+</button>
+              <input type="file" id="story-photo" accept="image/*" style="display:none;" />
+              <span id="story-photo-label" class="pick-tag"></span>
+            </div>
+            <button id="post-story-btn" class="btn btn-sm">Share Story</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>Edit Profile</strong>
+          <input type="text" id="edit-name" placeholder="New name" />
+          <div class="row" style="margin:6px 0;">
+            <button type="button" id="pick-edit-photo-btn" class="plus-btn" title="Change profile photo">+</button>
+            <input type="file" id="edit-photo" accept="image/*" style="display:none;" />
+            <span id="edit-photo-label" class="pick-tag">Profile photo</span>
+          </div>
+          <textarea id="edit-bio" rows="2" placeholder="Bio"></textarea>
+          <button id="save-profile-btn" class="btn btn-sm">Save</button>
+          <p id="prof-msg" style="color:#16a34a; font-size:13px; margin:6px 0 0;"></p>
+        </div>
+      </div>
+    </div>
+
+    <div id="ig-report-sheet" class="ig-sheet-backdrop">
+      <div class="ig-sheet">
+        <div class="ig-sheet-handle"></div>
+        <div class="ig-sheet-title">Report</div>
+        <div class="ig-sheet-sub">Why are you reporting this post?</div>
+        <button type="button" class="ig-reason-btn" data-reason="Spam"><span>Spam</span><span>›</span></button>
+        <button type="button" class="ig-reason-btn" data-reason="Harassment or bullying"><span>Harassment or bullying</span><span>›</span></button>
+        <button type="button" class="ig-reason-btn" data-reason="Hate speech or symbols"><span>Hate speech or symbols</span><span>›</span></button>
+        <button type="button" class="ig-reason-btn" data-reason="Violence or dangerous content"><span>Violence or dangerous content</span><span>›</span></button>
+        <button type="button" class="ig-reason-btn" data-reason="False information"><span>False information</span><span>›</span></button>
+        <button type="button" id="close-ig-sheet-btn" class="btn-sec" style="width:100%; margin-top:10px;">Cancel</button>
+      </div>
+    </div>
+  </div>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    const errEl = document.getElementById("auth-err");
+    window.addEventListener("error", (e) => { if (errEl) errEl.textContent = "Error: " + e.message; });
+
+    firebase.initializeApp({
+      apiKey: "AIzaSyBQjizlqBYlZYI61H_MPtEAO_TCyo9Oifk",
+      authDomain: "bestiegram-15c33.firebaseapp.com",
+      projectId: "bestiegram-15c33",
+      storageBucket: "bestiegram-15c33.firebasestorage.app",
+      messagingSenderId: "876001201036",
+      appId: "1:876001201036:web:b961114cf0cea48d7964a9",
+      measurementId: "G-DT3B9D4JZ9"
+    });
+
+    const auth = firebase.auth(), db = firebase.firestore(), FieldValue = firebase.firestore.FieldValue;
+    let currentUser = null, myProfile = null, allUsers = {}, activeChatId = null, unsubMessages = null, pendingChatPhoto = "", reportingPostId = null, openCommentPostId = null;
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+    
+    document.getElementById("pick-fyp-photo-btn").onclick = () => document.getElementById("fyp-photo").click();
+    document.getElementById("pick-story-photo-btn").onclick = () => document.getElementById("story-photo").click();
+    document.getElementById("pick-group-photo-btn").onclick = () => document.getElementById("group-photo").click();
+    document.getElementById("pick-chat-photo-btn").onclick = () => document.getElementById("chat-photo-input").click();
+    document.getElementById("pick-edit-photo-btn").onclick = () => document.getElementById("edit-photo").click();
+
+    function toggleStoryComposer() {
+      const box = document.getElementById("profile-story-composer");
+      if (!box) return;
+      const opening = box.style.display === "none";
+      box.style.display = opening ? "block" : "none";
+      if (opening) document.getElementById("story-text")?.focus();
+    }
+    document.getElementById("tg-add-story-btn").onclick = toggleStoryComposer;
+    document.getElementById("toggle-story-composer-btn").onclick = toggleStoryComposer;
+
+    function formatLastSeen(ts) {
+      if (!ts) return "Offline";
+      const ms = ts.toMillis ? ts.toMillis() : (typeof ts === "number" ? ts : null);
+      if (!ms) return "Offline";
+      const d = new Date(ms), timeStr = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      return new Date().toDateString() === d.toDateString() ? `Last seen ${timeStr}` : `Last seen ${d.toLocaleDateString([], { month: "short", day: "numeric" })} ${timeStr}`;
+    }
+
+    function formatShortTime(ts) {
+      if (!ts) return "";
+      const ms = ts.toMillis ? ts.toMillis() : (typeof ts === "number" ? ts : null);
+      return ms ? new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+    }
+
+    document.getElementById("fyp-photo").addEventListener("change", (e) => {
+      document.getElementById("fyp-photo-label").textContent = e.target.files?.[0]?.name || "";
+    });
+    document.getElementById("story-photo").addEventListener("change", (e) => {
+      document.getElementById("story-photo-label").textContent = e.target.files?.[0]?.name || "";
+    });
+    document.getElementById("group-photo").addEventListener("change", (e) => {
+      document.getElementById("group-photo-label").textContent = e.target.files?.[0]?.name || "Group photo (optional)";
+    });
+    document.getElementById("edit-photo").addEventListener("change", (e) => {
+      document.getElementById("edit-photo-label").textContent = e.target.files?.[0]?.name || "Profile photo";
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll("#app-wrapper .section").forEach(s => s.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      };
+    });
+
+    document.getElementById("register-btn").onclick = async () => {
+      const name = document.getElementById("auth-name").value.trim() || "Bestie User";
+      const email = document.getElementById("auth-email").value.trim(), pass = document.getElementById("auth-pass").value;
+      errEl.textContent = "Registering...";
+      try {
+        const cred = await auth.createUserWithEmailAndPassword(email, pass), uid = cred.user.uid;
+        await db.collection("users").doc(uid).set({ uid, name, email, photoURL: "", bio: "Hey! I'm using Bestiegram ✨", friends: [], isOnline: true, lastSeen: Date.now() }, { merge: true });
+        errEl.textContent = "";
+      } catch (e) { errEl.textContent = e.message; }
+    };
+
+    document.getElementById("login-btn").onclick = async () => {
+      const email = document.getElementById("auth-email").value.trim(), pass = document.getElementById("auth-pass").value;
+      errEl.textContent = "Logging in...";
+      try { await auth.signInWithEmailAndPassword(email, pass); errEl.textContent = ""; } catch (e) { errEl.textContent = e.message; }
+    };
+
+    document.getElementById("logout-btn").onclick = async () => {
+      if (currentUser?.uid) { try { await db.collection("users").doc(currentUser.uid).set({ isOnline: false, lastSeen: Date.now() }, { merge: true }); } catch (_) {} }
+      await auth.signOut();
+    };
+
+    async function setOnlineStatus(status) {
+      if (!currentUser?.uid) return;
+      try { await db.collection("users").doc(currentUser.uid).set({ isOnline: status, lastSeen: Date.now() }, { merge: true }); } catch (_) {}
+    }
+    document.addEventListener("visibilitychange", () => { if (currentUser) setOnlineStatus(!document.hidden); });
+    window.addEventListener("beforeunload", () => { if (currentUser) setOnlineStatus(false); });
+
+    auth.onAuthStateChanged(async (user) => {
+      currentUser = user;
+      if (!user || !user.uid) {
+        document.getElementById("edit-name").value = "";
+        document.getElementById("edit-bio").value = "";
+        document.getElementById("auth-section").classList.add("active");
+        document.getElementById("app-wrapper").style.display = "none";
+        document.getElementById("logout-btn").style.display = "none";
+        return;
+      }
+      document.getElementById("auth-section").classList.remove("active");
+      document.getElementById("app-wrapper").style.display = "flex";
+      document.getElementById("logout-btn").style.display = "inline-block";
+
+      const uRef = db.collection("users").doc(user.uid), uSnap = await uRef.get();
+      if (!uSnap.exists) {
+        await uRef.set({ uid: user.uid, name: (user.email || "User").split("@")[0], email: user.email || "", photoURL: "", bio: "Hey! I'm using Bestiegram ✨", friends: [], isOnline: true, lastSeen: Date.now() }, { merge: true });
+      } else { await setOnlineStatus(true); }
+
+      listenUsers(); listenFyp(); listenStories(); listenChats();
+    });
+
+    function listenUsers() {
+      if (!currentUser?.uid) return;
+      db.collection("users").onSnapshot((snap) => {
+        if (!currentUser?.uid) return;
+        allUsers = {};
+        snap.forEach(d => { const data = d.data() || {}, uid = data.uid || d.id; if (uid) allUsers[uid] = { ...data, uid }; });
+        myProfile = allUsers[currentUser.uid];
+        if (myProfile) {
+          const dispName = myProfile.name || "User";
+          document.getElementById("prof-display-name").textContent = dispName;
+          document.getElementById("prof-email").textContent = myProfile.email || "";
+          document.getElementById("prof-bio").textContent = myProfile.bio || "";
+          const av = document.getElementById("prof-avatar"), fb = document.getElementById("prof-avatar-fallback");
+          fb.textContent = dispName[0].toUpperCase();
+          if (myProfile.photoURL) { av.src = myProfile.photoURL; av.style.display = "block"; fb.style.display = "none"; }
+          else { av.style.display = "none"; fb.style.display = "flex"; }
+          document.getElementById("edit-name").value = myProfile.name || "";
+          document.getElementById("edit-bio").value = myProfile.bio || "";
+        }
+        renderFriendsList();
+      });
+    }
+
+    function compressPhoto(file, maxSize = 360) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(maxSize / img.width, maxSize / img.height, 1);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.72));
+          };
+          img.onerror = reject; img.src = reader.result;
+        };
+        reader.onerror = reject; reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("save-profile-btn").onclick = async () => {
+      if (!currentUser?.uid) return;
+      const name = document.getElementById("edit-name").value.trim(), bio = document.getElementById("edit-bio").value.trim();
+      const fileInput = document.getElementById("edit-photo");
+      if (!name) return;
+      const payload = { name, bio };
+      if (fileInput?.files?.[0]) {
+        try { payload.photoURL = await compressPhoto(fileInput.files[0], 240); } catch (e) { alert("Failed to read image: " + e.message); return; }
+      }
+      await db.collection("users").doc(currentUser.uid).set(payload, { merge: true });
+      if (fileInput) fileInput.value = "";
+      document.getElementById("edit-photo-label").textContent = "Profile photo";
+      const msg = document.getElementById("prof-msg");
+      msg.textContent = "Profile saved!";
+      setTimeout(() => (msg.textContent = ""), 2500);
+    };
+
+    document.getElementById("friend-search").addEventListener("input", renderFriendsList);
+
+    function renderFriendsList() {
+      if (!currentUser?.uid) return;
+      const q = document.getElementById("friend-search").value.toLowerCase();
+      const listEl = document.getElementById("users-list"), groupCheckEl = document.getElementById("group-friends-checklist");
+      listEl.innerHTML = ""; groupCheckEl.innerHTML = "";
+      const myFriends = myProfile?.friends || [];
+
+      Object.values(allUsers).forEach(u => {
+        if (!u.uid || u.uid === currentUser.uid) return;
+        const isFriend = myFriends.includes(u.uid);
+        if (isFriend) {
+          const lbl = document.createElement("label");
+          lbl.style.display = "block"; lbl.style.fontSize = "14px";
+          lbl.innerHTML = `<input type="checkbox" value="${u.uid}" style="width:auto; margin-right:6px;"> ${u.name || "User"}`;
+          groupCheckEl.appendChild(lbl);
+        }
+        if (q && !(u.name || "").toLowerCase().includes(q) && !(u.email || "").toLowerCase().includes(q)) return;
+        const statusText = u.isOnline ? "Online" : formatLastSeen(u.lastSeen);
+        const avHtml = `<div class="group-pf" style="width:36px;height:36px;font-size:13px;">${u.photoURL ? `<img src="${u.photoURL}" alt="" />` : (u.name || "U")[0].toUpperCase()}</div>`;
+        const div = document.createElement("div");
+        div.className = "card row"; div.style.justifyContent = "space-between";
+        div.innerHTML = `<div class="row" style="width:auto;">${avHtml}<div><strong>${u.name || "User"}</strong><div style="font-size:12px; color:#666;"><span class="dot ${u.isOnline ? "online" : "offline"}"></span>${statusText} • ${u.bio || ""}</div></div></div><div class="row" style="width:auto;">${isFriend ? `<button class="btn btn-sm chat-with-btn" data-uid="${u.uid}">Chat</button>` : `<button class="btn-sec btn-sm add-friend-btn" data-uid="${u.uid}">+ Add</button>`}</div>`;
+        listEl.appendChild(div);
+      });
+
+      if (!groupCheckEl.innerHTML) {
+        groupCheckEl.innerHTML = `<div style="font-size:12px; color:#777;">Add friends in Friends tab first to create a group.</div>`;
+      }
+
+      document.querySelectorAll(".add-friend-btn").forEach(btn => {
+        btn.onclick = async () => {
+          const myUid = currentUser?.uid, targetUid = btn.dataset.uid;
+          if (!myUid || !targetUid || targetUid === "undefined") return;
+          await db.collection("users").doc(myUid).set({ friends: FieldValue.arrayUnion(targetUid) }, { merge: true });
+          await db.collection("users").doc(targetUid).set({ friends: FieldValue.arrayUnion(myUid) }, { merge: true });
+        };
+      });
+
+      document.querySelectorAll(".chat-with-btn").forEach(btn => {
+        btn.onclick = () => { if (btn.dataset.uid && btn.dataset.uid !== "undefined") openPrivateChat(btn.dataset.uid); };
+      });
+    }
+
+    async function toggleFypHeart(postId, forceLike = false) {
+      if (!currentUser?.uid || !postId) return;
+      const btn = document.querySelector(`.like-fyp-btn[data-id="${postId}"]`);
+      if (btn) { btn.classList.remove("pop"); void btn.offsetWidth; btn.classList.add("pop"); }
+      const ref = db.collection("posts").doc(postId);
+      const likes = (await ref.get()).data()?.likes || [];
+      const already = likes.includes(currentUser.uid);
+      if (forceLike && already) return;
+      await ref.update({ likes: already ? FieldValue.arrayRemove(currentUser.uid) : FieldValue.arrayUnion(currentUser.uid) });
+    }
+
+    function openIgReportSheet(postId) {
+      reportingPostId = postId;
+      document.getElementById("ig-report-sheet").classList.add("open");
+    }
+    function closeIgReportSheet() {
+      reportingPostId = null;
+      document.getElementById("ig-report-sheet").classList.remove("open");
+    }
+    document.getElementById("close-ig-sheet-btn").onclick = closeIgReportSheet;
+    document.getElementById("ig-report-sheet").addEventListener("click", (e) => {
+      if (e.target.id === "ig-report-sheet") closeIgReportSheet();
+    });
+    document.querySelectorAll(".ig-reason-btn").forEach(btn => {
+      btn.onclick = async () => {
+        if (!currentUser?.uid || !reportingPostId) return;
+        const reason = btn.dataset.reason;
+        await db.collection("reports").add({ postId: reportingPostId, reporterId: currentUser.uid, reason, createdAt: Date.now() });
+        closeIgReportSheet();
+        alert("Thanks for letting us know. Report submitted (" + reason + ").");
+      };
+    });
+
+    document.getElementById("post-fyp-btn").onclick = async () => {
+      if (!currentUser?.uid) return;
+      const text = document.getElementById("fyp-text").value.trim();
+      const fileInput = document.getElementById("fyp-photo");
+      let photoURL = "";
+      if (fileInput?.files?.[0]) {
+        try { photoURL = await compressPhoto(fileInput.files[0], 450); } catch (e) { alert("Failed to read image: " + e.message); return; }
+      }
+      if (!text && !photoURL) return;
+      await db.collection("posts").add({
+        authorId: currentUser.uid, authorName: myProfile?.name || "User", authorPhoto: myProfile?.photoURL || "",
+        text, photoURL, likes: [], comments: [], createdAt: Date.now()
+      });
+      document.getElementById("fyp-text").value = "";
+      if (fileInput) fileInput.value = "";
+      document.getElementById("fyp-photo-label").textContent = "";
+    };
+
+    function listenFyp() {
+      if (!currentUser?.uid) return;
+      db.collection("posts").orderBy("createdAt", "desc").onSnapshot((snap) => {
+        if (!currentUser?.uid) return;
+        const feedEl = document.getElementById("fyp-feed");
+        feedEl.innerHTML = "";
+        const myFriends = myProfile?.friends || [], docs = [];
+        snap.forEach(d => docs.push({ id: d.id, ...d.data() }));
+        docs.sort((a, b) => {
+          const aScore = (a.authorId === currentUser.uid ? 2 : (myFriends.includes(a.authorId) ? 1 : 0)) * 1e13 + (a.createdAt || 0);
+          const bScore = (b.authorId === currentUser.uid ? 2 : (myFriends.includes(b.authorId) ? 1 : 0)) * 1e13 + (b.createdAt || 0);
+          return bScore - aScore;
+        });
+
+        docs.forEach(p => {
+          if (!p.authorId) return;
+          const liveUser = allUsers[p.authorId];
+          const authorName = liveUser?.name || p.authorName || "User";
+          const authorPhoto = liveUser?.photoURL || p.authorPhoto || "";
+          const isOnline = Boolean(liveUser?.isOnline), isFriend = myFriends.includes(p.authorId), isMine = p.authorId === currentUser.uid;
+          const liked = (p.likes || []).includes(currentUser.uid), comments = p.comments || [];
+          const isCmtOpen = openCommentPostId === p.id;
+          const tagHtml = isMine ? `<span class="badge">You</span>` : (isFriend ? `<span class="badge">Friend</span>` : `<span class="badge">FYP</span>`);
+          const avHtml = `<div class="group-pf" style="width:36px;height:36px;font-size:13px;">${authorPhoto ? `<img src="${authorPhoto}" alt="" />` : authorName[0].toUpperCase()}</div>`;
+          const imgHtml = p.photoURL ? `<img src="${p.photoURL}" class="post-img fyp-img-dt" data-id="${p.id}" alt="post" />` : "";
+          const textHtml = p.text ? `<p style="margin:6px 0 4px; font-size:15px;">${p.text}</p>` : "";
+          const cmtItemsHtml = comments.length
+            ? comments.map(c => `<div class="comment-item"><strong>${c.userName || "User"}:</strong> ${c.text} <span style="font-size:10px;color:#888;">• ${formatShortTime(c.createdAt)}</span></div>`).join("")
+            : `<div style="font-size:12px;color:#888;margin-bottom:6px;">No comments yet.</div>`;
+          const card = document.createElement("div");
+          card.className = "post-card";
+          card.innerHTML = `<div class="row" style="justify-content:space-between;"><div class="row" style="width:auto;">${avHtml}<div><div><strong>${authorName}</strong> ${tagHtml}</div><div style="font-size:11px; color:#666;"><span class="dot ${isOnline ? "online" : "offline"}"></span>${new Date(p.createdAt).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"})}</div></div></div><button type="button" class="more-dots-btn ig-report-trigger" data-id="${p.id}" title="Report">•••</button></div>${imgHtml}${textHtml}<div class="story-actions"><button type="button" class="btn-sec btn-sm tt-heart-btn like-fyp-btn ${liked ? "liked" : ""}" data-id="${p.id}"><span class="tt-heart-icon">${liked ? "♥" : "♡"}</span><span>${(p.likes || []).length}</span></button><button type="button" class="btn-sec btn-sm toggle-cmt-btn" data-id="${p.id}">💬 ${comments.length}</button>${!isMine ? `<button type="button" class="btn-sec btn-sm msg-fyp-btn" data-uid="${p.authorId}">Chat</button>` : ""}${isMine ? `<button type="button" class="btn-sec btn-sm del-fyp-btn" data-id="${p.id}">Delete</button>` : ""}</div><div class="comment-box ${isCmtOpen ? "open" : ""}" id="cmt-box-${p.id}">${cmtItemsHtml}<div class="row" style="margin-top:6px;"><input type="text" class="cmt-input" id="cmt-input-${p.id}" placeholder="Add a comment..." style="margin:0;padding:7px 10px;font-size:13px;" /><button type="button" class="btn btn-sm send-cmt-btn" data-id="${p.id}">Send</button></div></div>`;
+          feedEl.appendChild(card);
+        });
+
+        document.querySelectorAll(".fyp-img-dt").forEach(img => {
+          img.ondblclick = () => toggleFypHeart(img.dataset.id, true);
+        });
+        document.querySelectorAll(".like-fyp-btn").forEach(btn => {
+          btn.onclick = () => toggleFypHeart(btn.dataset.id, false);
+        });
+        document.querySelectorAll(".toggle-cmt-btn").forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.id;
+            openCommentPostId = openCommentPostId === id ? null : id;
+            const box = document.getElementById("cmt-box-" + id);
+            if (box) box.classList.toggle("open");
+          };
+        });
+        document.querySelectorAll(".send-cmt-btn").forEach(btn => {
+          btn.onclick = async () => {
+              if (!currentUser?.uid) return;
+            const id = btn.dataset.id, inp = document.getElementById("cmt-input-" + id);
+            const txt = inp?.value.trim(); if (!txt) return;
+            openCommentPostId = id;
+            await db.collection("posts").doc(id).update({
+              comments: FieldValue.arrayUnion({ userId: currentUser.uid, userName: myProfile?.name || "User", text: txt, createdAt: Date.now() })
+            });
+          };
+        });
+        document.querySelectorAll(".ig-report-trigger").forEach(btn => {
+          btn.onclick = () => openIgReportSheet(btn.dataset.id);
+        });
+        document.querySelectorAll(".msg-fyp-btn").forEach(btn => {
+          btn.onclick = () => { if (btn.dataset.uid && btn.dataset.uid !== "undefined") openPrivateChat(btn.dataset.uid); };
+        });
+        document.querySelectorAll(".del-fyp-btn").forEach(btn => {
+          btn.onclick = async () => {
+            if (!currentUser?.uid || !confirm("Delete this post?")) return;
+            await db.collection("posts").doc(btn.dataset.id).delete();
+          };
+        });
+      });
+    }
+
+    document.getElementById("post-story-btn").onclick = async () => {
+      if (!currentUser?.uid) return;
+      const text = document.getElementById("story-text").value.trim();
+      const fileInput = document.getElementById("story-photo");
+      let photoURL = "";
+      if (fileInput?.files?.[0]) {
+        try { photoURL = await compressPhoto(fileInput.files[0], 420); } catch (e) { alert("Failed to read image: " + e.message); return; }
+      }
+      if (!text && !photoURL) return;
+      await db.collection("stories").add({ authorId: currentUser.uid, authorName: myProfile?.name || "User", text, photoURL, likes: [], views: [currentUser.uid], createdAt: Date.now() });
+      document.getElementById("story-text").value = "";
+      if (fileInput) fileInput.value = "";
+      document.getElementById("story-photo-label").textContent = "";
+      document.getElementById("profile-story-composer").style.display = "none";
+    };
+
+    function listenStories() {
+      if (!currentUser?.uid) return;
+      db.collection("stories").orderBy("createdAt", "desc").onSnapshot((snap) => {
+        if (!currentUser?.uid) return;
+        const feedEl = document.getElementById("stories-feed"), avatarsEl = document.getElementById("story-avatars");
+        feedEl.innerHTML = ""; avatarsEl.innerHTML = "";
+        const dayMs = 24 * 60 * 60 * 1000, now = Date.now(), seenAuthors = new Set();
+
+        snap.forEach(d => {
+          const s = d.data();
+          if (!s.authorId || now - s.createdAt > dayMs) return;
+          const views = s.views || [];
+          if (!views.includes(currentUser.uid)) {
+            db.collection("stories").doc(d.id).update({ views: FieldValue.arrayUnion(currentUser.uid) }).catch(() => {});
+          }
+          const author = allUsers[s.authorId] || { name: s.authorName || "User", isOnline: false, photoURL: "" };
+          if (!seenAuthors.has(s.authorId)) {
+            seenAuthors.add(s.authorId);
+            const pill = document.createElement("div");
+            pill.className = "story-pill";
+            const avInner = author.photoURL ? `<img src="${author.photoURL}" alt="" />` : (author.name || "U")[0].toUpperCase();
+            pill.innerHTML = `<div class="story-ring"><div class="story-inner">${avInner}</div></div><div style="font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${author.name || "User"}</div>`;
+            avatarsEl.appendChild(pill);
+          }
+          const liked = (s.likes || []).includes(currentUser.uid), isMine = s.authorId === currentUser.uid;
+          const viewerNames = views.map(uid => allUsers[uid]?.name || (uid === currentUser.uid ? (myProfile?.name || "You") : "User"));
+          const imgHtml = s.photoURL ? `<img src="${s.photoURL}" class="story-img" alt="story" />` : "";
+          const textHtml = s.text ? `<p style="margin:6px 0 4px; font-size:15px;">${s.text}</p>` : "";
+          const card = document.createElement("div");
+          card.className = "story-card";
+          card.innerHTML = `<div class="row" style="justify-content:space-between;"><div style="width:auto;"><span class="dot ${author.isOnline ? "online" : "offline"}"></span><strong>${author.name || "User"}</strong></div><span style="font-size:11px; color:#666;">${new Date(s.createdAt).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"})}</span></div>${imgHtml}${textHtml}<div style="font-size:11px; color:#666; margin-top:6px;">Views (${viewerNames.length}): ${viewerNames.join(", ")}</div><div class="story-actions"><button type="button" class="btn-sec btn-sm tt-heart-btn like-story-btn ${liked ? "liked" : ""}" data-id="${d.id}"><span class="tt-heart-icon">${liked ? "♥" : "♡"}</span><span>${(s.likes || []).length}</span></button>${!isMine ? `<button type="button" class="btn-sec btn-sm reply-story-btn" data-uid="${s.authorId}" data-text="${encodeURIComponent(s.text || "Story")}">Message</button>` : ""}${isMine ? `<button type="button" class="btn-sec btn-sm del-story-btn" data-id="${d.id}">Delete</button>` : ""}</div>`;
+          feedEl.appendChild(card);
+        });
+
+        document.querySelectorAll(".like-story-btn").forEach(btn => {
+          btn.onclick = async () => {
+            if (!currentUser?.uid) return;
+            btn.classList.remove("pop"); void btn.offsetWidth; btn.classList.add("pop");
+            const ref = db.collection("stories").doc(btn.dataset.id);
+            const likes = (await ref.get()).data()?.likes || [];
+            await ref.update({ likes: likes.includes(currentUser.uid) ? FieldValue.arrayRemove(currentUser.uid) : FieldValue.arrayUnion(currentUser.uid) });
+          };
+        });
+        document.querySelectorAll(".reply-story-btn").forEach(btn => {
+          btn.onclick = async () => {
+            if (!btn.dataset.uid || btn.dataset.uid === "undefined") return;
+            await openPrivateChat(btn.dataset.uid, `Story Reply ("${decodeURIComponent(btn.dataset.text).slice(0, 25)}..."): `);
+          };
+        });
+        document.querySelectorAll(".del-story-btn").forEach(btn => {
+          btn.onclick = async () => {
+            if (!currentUser?.uid || !confirm("Delete this story?")) return;
+            await db.collection("stories").doc(btn.dataset.id).delete();
+          };
+        });
+      });
+    }
+
+    document.getElementById("toggle-group-btn").onclick = () => {
+      const box = document.getElementById("create-group-box");
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    };
+
+    document.getElementById("create-group-btn").onclick = async () => {
+      if (!currentUser?.uid) return;
+      const groupName = document.getElementById("group-name").value.trim();
+      const photoInput = document.getElementById("group-photo");
+      const checked = [...document.querySelectorAll("#group-friends-checklist input:checked")].map(i => i.value).filter(Boolean);
+      if (!groupName) { alert("Please enter a group name."); return; }
+      if (checked.length === 0) { alert("Select at least 1 friend for the group."); return; }
+      let photoURL = "";
+      if (photoInput?.files?.[0]) {
+        try { photoURL = await compressPhoto(photoInput.files[0], 240); } catch (e) { alert("Failed to read image: " + e.message); return; }
+      }
+      try {
+        const chatRef = await db.collection("chats").add({ type: "group", name: groupName, photoURL, members: [currentUser.uid, ...checked], updatedAt: Date.now() });
+        document.getElementById("group-name").value = "";
+        if (photoInput) photoInput.value = "";
+        document.getElementById("group-photo-label").textContent = "Group photo (optional)";
+        document.getElementById("create-group-box").style.display = "none";
+        openChatRoom(chatRef.id, groupName, true, null, photoURL);
+      } catch (e) { alert("Could not create group: " + e.message); }
+    };
+
+    async function openPrivateChat(otherUid, prefillText = "") {
+      if (!currentUser?.uid || !otherUid || otherUid === "undefined") return;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll("#app-wrapper .section").forEach(s => s.classList.remove("active"));
+      document.querySelector('[data-tab="chats-tab"]').classList.add("active");
+      document.getElementById("chats-tab").classList.add("active");
+
+      const pairId = [currentUser.uid, otherUid].sort().join("_"), chatRef = db.collection("chats").doc(pairId);
+      if (!(await chatRef.get()).exists) {
+        await chatRef.set({ type: "private", members: [currentUser.uid, otherUid], updatedAt: Date.now() });
+      }
+      openChatRoom(pairId, allUsers[otherUid]?.name || "Chat", false, otherUid);
+      if (prefillText) { const inp = document.getElementById("msg-input"); inp.value = prefillText; inp.focus(); }
+    }
+
+    function listenChats() {
+      if (!currentUser?.uid) return;
+      db.collection("chats").where("members", "array-contains", currentUser.uid).onSnapshot((snap) => {
+        if (!currentUser?.uid) return;
+        const listEl = document.getElementById("chats-list"); listEl.innerHTML = "";
+        snap.forEach(d => {
+          const c = d.data(), isGroup = c.type === "group";
+          let title = c.name || "Group", otherUid = null, statusHtml = `<span class="badge">Group (${(c.members || []).length})</span>`;
+          let pfHtml = `<div class="group-pf">${c.photoURL ? `<img src="${c.photoURL}" alt="" />` : (title[0] || "G").toUpperCase()}</div>`;
+          if (!isGroup) {
+            otherUid = (c.members || []).find(m => m !== currentUser.uid);
+            const other = allUsers[otherUid];
+            title = other?.name || "User";
+            pfHtml = `<div class="group-pf">${other?.photoURL ? `<img src="${other.photoURL}" alt="" />` : (title[0] || "U").toUpperCase()}</div>`;
+            const st = other?.isOnline ? "Online" : formatLastSeen(other?.lastSeen);
+            statusHtml = `<span class="dot ${other?.isOnline ? "online" : "offline"}"></span><span style="font-size:11px;">${st}</span>`;
+          }
+          const lastText = c.lastMessage || (c.lastPhoto ? "Photo" : "No messages yet");
+          const item = document.createElement("div");
+          item.className = "chat-list-item";
+          item.innerHTML = `<div class="row" style="width:auto;">${pfHtml}<div><strong>${title}</strong><div class="chat-preview">${lastText}</div></div></div><div style="text-align:right;">${statusHtml}</div>`;
+          item.onclick = () => openChatRoom(d.id, title, isGroup, otherUid, c.photoURL || "");
+          listEl.appendChild(item);
+        });
+      });
+    }
+
+    function openChatRoom(chatId, title, isGroup, otherUid = null, groupPhoto = "") {
+      if (!currentUser?.uid || !chatId) return;
+      activeChatId = chatId;
+      document.getElementById("chat-list-view").style.display = "none";
+      document.getElementById("chat-room-view").style.display = "flex";
+      document.getElementById("room-title").innerHTML = isGroup && groupPhoto ? `<span class="row" style="justify-content:center;width:auto;"><span class="group-pf" style="width:26px;height:26px;font-size:12px;"><img src="${groupPhoto}" alt="" /></span>${title}</span>` : title;
+      if (!isGroup && otherUid && allUsers[otherUid]) {
+        const u = allUsers[otherUid], st = u.isOnline ? "Online" : formatLastSeen(u.lastSeen);
+        document.getElementById("room-status").innerHTML = `<span class="dot ${u.isOnline ? "online" : "offline"}"></span>${st}`;
+      } else { document.getElementById("room-status").textContent = isGroup ? "Group Chat" : ""; }
+
+      if (unsubMessages) unsubMessages();
+      unsubMessages = db.collection("chats").doc(chatId).collection("messages").orderBy("createdAt", "asc").onSnapshot((snap) => {
+        if (!currentUser?.uid) return;
+        const box = document.getElementById("msg-list"); box.innerHTML = "";
+        const groups = [];
+        snap.forEach(d => {
+          const m = d.data(), isMine = m.senderId === currentUser.uid, readBy = m.readBy || [], readTimes = m.readTimes || {};
+          if (!isMine && !readBy.includes(currentUser.uid)) {
+            db.collection("chats").doc(chatId).collection("messages").doc(d.id).update({ readBy: FieldValue.arrayUnion(currentUser.uid), [`readTimes.${currentUser.uid}`]: Date.now() }).catch(() => {});
+          }
+          const prev = groups[groups.length - 1];
+          if (prev && prev.senderId === m.senderId) {
+            prev.items.push({ id: d.id, ...m });
+          } else {
+            groups.push({ senderId: m.senderId, isMine, items: [{ id: d.id, ...m }] });
+          }
+        });
+
+        groups.forEach(g => {
+          const grpDiv = document.createElement("div");
+          grpDiv.className = `msg-group ${g.isMine ? "mine" : "theirs"}`;
+          const senderName = allUsers[g.senderId]?.name || "User";
+          let inner = (!g.isMine && isGroup) ? `<div style="font-size:11px; font-weight:bold; color:#555; margin-bottom:1px;">${senderName}</div>` : "";
+          g.items.forEach(m => {
+            const readBy = m.readBy || [], readTimes = m.readTimes || {};
+            const readers = readBy.filter(uid => uid !== m.senderId).map(uid => {
+              const uname = allUsers[uid]?.name || "User", t = formatShortTime(readTimes[uid]);
+              return t ? `${uname} (${t})` : uname;
+            });
+            const imgHtml = m.photoURL ? `<img src="${m.photoURL}" class="msg-img" alt="photo" />` : "";
+            const textHtml = m.text ? `<div>${m.text}</div>` : "";
+            const delHtml = g.isMine ? ` • <button type="button" class="del-link del-msg-btn" data-id="${m.id}">Delete</button>` : "";
+            const readHtml = readers.length > 0 ? `Seen: ${readers.join(", ")}` : (g.isMine ? "Sent" : "");
+            inner += `<div class="msg-bubble">${imgHtml}${textHtml}<div class="msg-meta">${readHtml}${delHtml}</div></div>`;
+          });
+          grpDiv.innerHTML = inner;
+          box.appendChild(grpDiv);
+        });
+
+        document.querySelectorAll(".del-msg-btn").forEach(btn => {
+          btn.onclick = async () => {
+            if (!currentUser?.uid || !activeChatId || !confirm("Delete this message?")) return;
+            await db.collection("chats").doc(activeChatId).collection("messages").doc(btn.dataset.id).delete();
+          };
+        });
+        box.scrollTop = box.scrollHeight;
+      });
+    }
+
+    document.getElementById("chat-photo-input").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        pendingChatPhoto = await compressPhoto(file, 420);
+        document.getElementById("chat-photo-name").textContent = "Photo: " + file.name;
+        document.getElementById("chat-photo-preview-row").style.display = "block";
+      } catch (err) { alert("Failed to read image: " + err.message); }
+    });
+
+    document.getElementById("clear-chat-photo-btn").onclick = () => {
+      pendingChatPhoto = "";
+      document.getElementById("chat-photo-input").value = "";
+      document.getElementById("chat-photo-preview-row").style.display = "none";
+    };
+
+    document.getElementById("back-chats-btn").onclick = () => {
+      activeChatId = null; if (unsubMessages) unsubMessages();
+      document.getElementById("chat-room-view").style.display = "none";
+      document.getElementById("chat-list-view").style.display = "block";
+    };
+
+    document.getElementById("send-msg-form").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!activeChatId || !currentUser?.uid) return;
+      const input = document.getElementById("msg-input"), text = input.value.trim(), photoURL = pendingChatPhoto;
+      if (!text && !photoURL) return;
+      input.value = ""; pendingChatPhoto = "";
+      document.getElementById("chat-photo-input").value = "";
+      document.getElementById("chat-photo-preview-row").style.display = "none";
+      const now = Date.now();
+      await db.collection("chats").doc(activeChatId).collection("messages").add({ senderId: currentUser.uid, text, photoURL, readBy: [currentUser.uid], readTimes: { [currentUser.uid]: now }, createdAt: now });
+      await db.collection("chats").doc(activeChatId).set({ lastMessage: text || "Photo", lastPhoto: Boolean(photoURL), updatedAt: now }, { merge: true });
+    };
+  </script>
+</body>
+</html>
+
+        

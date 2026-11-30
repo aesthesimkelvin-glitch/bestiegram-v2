@@ -1,0 +1,22 @@
+{
+  "name": "Bestiegram",
+  "short_name": "Bestiegram",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#6366f1",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192/6366f1/ffffff?text=BG",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://via.placeholder.com/512/6366f1/ffffff?text=BG",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
